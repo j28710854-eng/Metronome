@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play, Square, Volume2, VolumeX, Gauge, ListMusic, Repeat, Repeat1,
-  Flag, StickyNote, Save, Vibrate, Zap, ZapOff, Radio,
+  Flag, StickyNote, Save, Vibrate, Zap, ZapOff, Radio, SkipBack, SkipForward,
 } from 'lucide-react';
 import { engine } from '@/audio/engine';
 import { useMetronome } from '@/store/metronome';
@@ -17,7 +17,9 @@ import { SoundPicker } from '@/components/SoundPicker';
 import { TempoMapEditor, totalBarsOf } from '@/components/TempoMapEditor';
 import { SaveToSongButton } from '@/components/SaveToSongButton';
 import { NotesSlideUp } from '@/components/NotesSlideUp';
-import type { Subdivision } from '@/types';
+import { useSongs } from '@/store/songs';
+import { loadSongIntoMetronome } from '@/utils/loadSong';
+import type { Song, Subdivision } from '@/types';
 
 const ACCENT_STYLES: Record<string, { on: string; flash: string; dot: string }> = {
   strong: {
@@ -76,6 +78,8 @@ export function MetronomeScreen() {
 
   useEffect(() => {
     engine.onStateChange = setPlaying;
+    // returning to this tab while playing: re-sync the button state
+    setPlaying(engine.isPlaying());
     return () => {
       engine.onStateChange = null;
     };
@@ -123,6 +127,23 @@ export function MetronomeScreen() {
     });
   };
 
+  // setlist neighbours for the loaded song
+  const activeSetlist = useMemo(() => {
+    if (!loadedSong?.fromSetlist) return null;
+    return useSongs.getState().setlists.find((sl) => sl.name === loadedSong.fromSetlist) ?? null;
+  }, [loadedSong]);
+  const stepSong = (dir: -1 | 1) => {
+    if (!activeSetlist) return;
+    const { songs } = useSongs.getState();
+    const list = activeSetlist.songIds
+      .map((id) => songs.find((s) => s.id === id))
+      .filter(Boolean) as Song[];
+    if (list.length === 0) return;
+    const cur = list.findIndex((s) => s.id === loadedSong?.id);
+    const next = cur === -1 ? (dir === 1 ? 0 : list.length - 1) : (cur + dir + list.length) % list.length;
+    loadSongIntoMetronome(list[next], activeSetlist.name);
+  };
+
   const usingMap = m.tempoMapEnabled && m.tempoMap.length > 0;
 
   const mapProgress = useMemo(() => {
@@ -161,6 +182,26 @@ export function MetronomeScreen() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {activeSetlist && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous song in setlist"
+                  onClick={() => stepSong(-1)}
+                  className="flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-teal-500/40 text-teal-300 hover:bg-teal-500/10"
+                >
+                  <SkipBack size={16} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next song in setlist"
+                  onClick={() => stepSong(1)}
+                  className="flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-teal-500/40 text-teal-300 hover:bg-teal-500/10"
+                >
+                  <SkipForward size={16} />
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={startStop}

@@ -5,12 +5,12 @@ import {
 } from 'lucide-react';
 import type { Song } from '@/types';
 import { useSongs, makeSong } from '@/store/songs';
-import { useMetronome, normalizeAccents } from '@/store/metronome';
 import { useAppStatus } from '@/store/app';
 import { keyName, SCALES, NOTE_NAMES_SHARP, NOTE_NAMES_FLAT } from '@/utils/music';
 import { SongEditor } from '@/components/SongEditor';
 import { TempoMapEditor } from '@/components/TempoMapEditor';
 import { NotesSlideUp } from '@/components/NotesSlideUp';
+import { loadSongIntoMetronome } from '@/utils/loadSong';
 import { exportAll, exportSong, importData } from '@/utils/transfer';
 
 type SortKey = 'name' | 'tempo' | 'recent';
@@ -76,18 +76,7 @@ export function SongListScreen() {
   }, [songs, query, sort, filterKey, filterTag]);
 
   const loadSong = (song: Song, fromSetlist?: string) => {
-    const m = useMetronome.getState();
-    m.setBpm(song.bpm);
-    m.setTimeSig(song.timeSig.num, song.timeSig.den);
-    m.setAccents(normalizeAccents(song.accents, song.timeSig.num));
-    m.patch({
-      sound: song.sound,
-      tempoMap: song.tempoMap,
-      tempoMapEnabled: song.tempoMap.length > 0,
-      speedTrainer: { ...m.speedTrainer, enabled: false },
-    });
-    updateSong(song.id, { lastUsedAt: Date.now() });
-    useAppStatus.getState().setLoadedSong({ id: song.id, name: song.title, fromSetlist });
+    loadSongIntoMetronome(song, fromSetlist);
   };
 
   const setlist = setlists.find((sl) => sl.id === activeSetlist) ?? null;

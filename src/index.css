@@ -83,6 +83,22 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  .topbar {
+    @apply border-neutral-800 bg-neutral-950/95 text-neutral-100;
+  }
+  html.light .topbar {
+    @apply border-neutral-200 bg-white/95 text-neutral-900;
+  }
+  .topbar-btn {
+    @apply text-neutral-400 hover:bg-neutral-800/60 hover:text-neutral-200;
+  }
+  html.light .topbar-btn {
+    @apply text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900;
+  }
+  html.light .topbar-btn[aria-current='page'] {
+    @apply bg-teal-500/15 text-teal-700;
+  }
 }
 
 input[type='range'] {

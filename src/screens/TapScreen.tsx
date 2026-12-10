@@ -104,7 +104,16 @@ export function TapScreen() {
     return Math.round(60000 / avg);
   })();
 
-  const elapsed = stats.startedAt ? Math.round((Date.now() - stats.startedAt) / 1000) : 0;
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!stats.startedAt) return;
+    const t = setInterval(
+      () => setElapsedSeconds(Math.round((Date.now() - stats.startedAt!) / 1000)),
+      1000
+    );
+    return () => clearInterval(t);
+  }, [stats.startedAt]);
 
   const sendToMetronome = () => {
     if (!liveBpm && !avgBpm) return;
@@ -186,6 +195,10 @@ export function TapScreen() {
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Recent BPM" value={avgBpm !== null ? String(avgBpm) : '—'} />
           <StatCard label="Total taps" value={String(stats.total)} />
+          <StatCard
+            label="Elapsed"
+            value={`${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, '0')}`}
+          />
           <StatCard
             label="Min BPM"
             value={stats.minBpm !== null ? String(stats.minBpm) : '—'}
@@ -306,5 +319,3 @@ function SaveToSongModal({ bpm, onClose }: { bpm: number; onClose: () => void })
     </div>
   );
 }
-
-void elapsed;

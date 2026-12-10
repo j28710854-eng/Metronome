@@ -33,6 +33,7 @@ export function useVisualBeat(
         sectionIndex: -1,
         countIn: false,
         lastEventTime: 0,
+        beatKind: 'accent',
       });
       return;
     }
